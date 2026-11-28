@@ -1,3 +1,6 @@
+/* Estilos del formulario de registro de alumnos.
+   Siguen la misma línea visual que los formularios de administradores y maestros. */
+
 .wrapper {
   width: 100%;
   min-height: 100vh;
@@ -31,21 +34,36 @@
 .title-user {
   font-size: 28px;
   text-align: left;
-  font-family: Nexa-Bold;
+  font-family: Nexa-Bold, Arial, sans-serif;
   letter-spacing: 2px;
   color: #231f20;
-  text-transform: capitalize;
-  opacity: 1;
 }
 
 mat-form-field {
   width: 90% !important;
   margin-left: 5%;
-  height: 48px !important;
   text-align: left !important;
 }
 
-// Para la sección de botones
+/* Campos con contador (CURP y RFC): espacio extra para que el hint no se encime */
+.mat-hint-margin {
+  margin-bottom: 1rem;
+}
+
+/* El ícono para mostrar u ocultar la contraseña debe indicar que es clicable */
+.eye-icon {
+  cursor: pointer;
+  color: #6b7280;
+}
+
+.invalid-feedback {
+  width: 90%;
+  margin-left: 5%;
+  margin-top: -1.8rem;
+  padding-left: 0.5rem;
+}
+
+/* Sección de botones */
 .section-buttons {
   width: 90%;
   margin-left: 5%;
@@ -56,19 +74,21 @@ mat-form-field {
   padding-bottom: 3rem;
 }
 
-.btn-primary {
+.btn-primary,
+.btn-danger {
   width: 208px;
   height: 48px;
-  background-color: #0092b8 !important;
-  border-color: #0092b8 !important;
   border-radius: 8px !important;
-  opacity: 1;
   text-align: center;
-  font-family: Nexa-Bold;
+  font-family: Nexa-Bold, Arial, sans-serif;
   font-size: 16px;
   font-weight: bold;
-  letter-spacing: 0px;
   color: #ffffff;
+}
+
+.btn-primary {
+  background-color: #0092b8 !important;
+  border-color: #0092b8 !important;
 }
 
 .btn-primary:hover {
@@ -76,36 +96,37 @@ mat-form-field {
   border-color: #017895 !important;
 }
 
-.btn-danger {
-  width: 208px;
-  height: 48px;
-  border-radius: 8px !important;
-  opacity: 1;
-  text-align: center;
-  font-family: Nexa-Bold;
-  font-size: 16px;
-  font-weight: bold;
-  letter-spacing: 0px;
-  color: #ffffff;
+/* Mientras se envía el registro el botón se ve inactivo */
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
-.mat-hint-margin {
-  margin-bottom: 1rem;
-}
+/* =========================
+   Ajustes para dispositivos móviles (700px o menos)
+   ========================= */
+@media (max-width: 700px) {
+  .title-user {
+    font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+    line-height: 1.2;
+    text-align: center;
+  }
 
-.eye-icon {
-  cursor: pointer;
-}
+  mat-form-field,
+  .invalid-feedback,
+  .section-buttons {
+    width: 100% !important;
+    margin-left: 0;
+  }
 
-// Feedback de validación
-.invalid-feedback {
-  display: block;
-  width: 90%;
-  margin-left: 5%;
-  margin-top: -1.7rem;
-  color: #dc3545;
-  font-size: 0.875rem;
-  font-family: Nexa-Light;
-  text-align: left;
-}
+  .section-buttons {
+    flex-direction: column;
+    gap: 1rem;
+  }
 
+  .btn-primary,
+  .btn-danger {
+    width: 100%;
+    font-size: 14px;
+  }
+}

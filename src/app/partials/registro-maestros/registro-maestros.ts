@@ -1,15 +1,16 @@
 import { Component, inject, Input, OnInit } from '@angular/core';
 import { Location } from '@angular/common';
+import { provideNativeDateAdapter } from '@angular/material/core';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { MaestrosService } from '../../services/maestros-service';
-import { DatosMaestro } from '../../interfaces/usuarios.interfaces';
 import { NotificationService } from '../../services/tools/notification-service';
+import { mensajeError } from '../../shared/mensaje-error';
+import { DatosMaestro, ErroresFormulario, RegistroMaestro } from '../../interfaces/usuarios.interfaces';
 
 @Component({
   selector: 'app-registro-maestros',
-  imports: [
-    ...SHARED_IMPORTS,
-  ],
+  imports: [...SHARED_IMPORTS],
+  providers: [provideNativeDateAdapter()],
   templateUrl: './registro-maestros.html',
   styleUrl: './registro-maestros.scss',
 })
@@ -17,103 +18,105 @@ export class RegistroMaestros implements OnInit {
   @Input() rol: string = '';
   @Input() datos_user: DatosMaestro = {} as DatosMaestro;
 
-  // Inyección de dependencias
   private location = inject(Location);
-  public maestrosService = inject(MaestrosService);
-  //Inyectar el servicio de notificaciones para mostrar mensajes al usuario
+  private maestrosService = inject(MaestrosService);
   private notificationService = inject(NotificationService);
 
-  // Variables para el formulario y control de vista
-  public maestro: DatosMaestro = {} as DatosMaestro;
-  public errors: Record<string, string> = {};
+  public maestro: RegistroMaestro = this.maestrosService.esquemaMaestro();
+  public errors: ErroresFormulario = {};
   public editar: boolean = false;
-  public idUser: number = 0;
 
-  // Límites para el datepicker de maestros (18 a 100 años)
-  public minDateMaestro!: Date;
-  public maxDateMaestro!: Date;
-
-  // Control para mostrar u ocultar contraseñas
+  // Variables para el campo de contraseña
   public hide_1: boolean = false;
   public hide_2: boolean = false;
   public inputType_1: string = 'password';
   public inputType_2: string = 'password';
 
-  // Catálogos obtenidos desde el servicio
-  public materiasDisponibles: string[] = [];
-  public areasInvestigacion = this.maestrosService.areasInvestigacion;
+  // La fecha de nacimiento no puede ser futura
+  public maxDate: Date = new Date();
+
+  public areas_investigacion: string[] = [
+    'Desarrollo Web',
+    'Programación',
+    'Bases de datos',
+    'Redes',
+    'Matemáticas'
+  ];
+
+  public materias: string[] = [
+    'Aplicaciones Web',
+    'Programación 1',
+    'Bases de datos',
+    'Tecnologías Web',
+    'Minería de datos',
+    'Desarrollo móvil',
+    'Estructuras de datos',
+    'Administración de redes',
+    'Ingeniería de Software',
+    'Administración de S.O.'
+  ];
 
   ngOnInit(): void {
-    // 1. Configurar límites de fecha
-    const today = new Date();
-    const currentYear = today.getFullYear();
-
-    // Fijamos mes 11 (diciembre) y día 31
-    const maxYear = currentYear - 20;
-    this.maxDateMaestro = new Date(maxYear, 11, 31);
-
-    // Fijamos mes 0 (enero) y día 1 para permitir desde el inicio de ese año
-    const minYear = currentYear - 100;
-    this.minDateMaestro = new Date(minYear, 0, 1);
-
-    this.materiasDisponibles = this.maestrosService.catalogoMaterias;
-
-    if (this.datos_user && (this.datos_user.id || this.datos_user.id_trabajador)) {
-      this.editar = true;
-      this.idUser = Number(this.datos_user.id || 0);
-      this.maestro = {
-        ...this.datos_user,
-        materias_json: this.datos_user.materias_json || [],
-      };
-    } else {
-      this.maestro = this.maestrosService.esquemaMaestro();
-    }
+    this.maestro.rol = this.rol || 'maestro';
   }
 
-  // Manejo de la selección de checkboxes para materias (DRY)
-  public onCheckboxChange(event: Event, materia: string): void {
-    const checkbox = event.target as HTMLInputElement;
-    if (!this.maestro.materias_json) {
-      this.maestro.materias_json = [];
-    }
-
-    if (checkbox.checked) {
-      this.maestro.materias_json.push(materia);
-    } else {
-      this.maestro.materias_json = this.maestro.materias_json.filter((m) => m !== materia);
-    }
+  public regresar(): void {
+    this.location.back();
   }
 
-  // Comprobar si una materia está seleccionada (para modo edición)
-  public isMateriaSeleccionada(materia: string): boolean {
-    return !!this.maestro.materias_json && this.maestro.materias_json.includes(materia);
-  }
-
-  // Alternar visibilidad de contraseña
   public showPassword(): void {
-    if (this.inputType_1 === 'password') {
-      this.inputType_1 = 'text';
-      this.hide_1 = true;
-    } else {
-      this.inputType_1 = 'password';
-      this.hide_1 = false;
-    }
+    this.inputType_1 = this.hide_1 ? 'password' : 'text';
+    this.hide_1 = !this.hide_1;
   }
 
-  // Alternar visibilidad de confirmación de contraseña
   public showPwdConfirmar(): void {
-    if (this.inputType_2 === 'password') {
-      this.inputType_2 = 'text';
-      this.hide_2 = true;
+    this.inputType_2 = this.hide_2 ? 'password' : 'text';
+    this.hide_2 = !this.hide_2;
+  }
+
+  public registrar(): void {
+    this.errors = this.maestrosService.validarMaestro(this.maestro, this.editar);
+
+    if (Object.keys(this.errors).length > 0) {
+      return;
+    }
+
+    // El backend espera la fecha como YYYY-MM-DD; la validación garantiza que no es nula
+    const data = {
+      ...this.maestro,
+      rol: this.rol || 'maestro',
+      fecha_nacimiento: this.formatearFecha(this.maestro.fecha_nacimiento as Date),
+    };
+
+    this.maestrosService.registrarMaestro(data).subscribe({
+      next: () => {
+        this.notificationService.success('Maestro registrado correctamente');
+        this.regresar();
+      },
+      error: (error) => {
+        this.notificationService.error(mensajeError(error, 'Error al registrar el maestro'));
+      }
+    });
+  }
+
+  public actualizar(): void {}
+
+  // Agrega o quita una materia de la lista seleccionada
+  public checkboxChange(event: { checked: boolean }, materia: string): void {
+    if (event.checked) {
+      this.maestro.materias_array.push(materia);
     } else {
-      this.inputType_2 = 'password';
-      this.hide_2 = false;
+      this.maestro.materias_array = this.maestro.materias_array.filter((m: string) => m !== materia);
     }
   }
 
-  // Filtro de solo letras
+  public revisarSeleccion(materia: string): boolean {
+    return this.maestro.materias_array?.includes(materia) ?? false;
+  }
+
   public soloLetras(event: KeyboardEvent): void {
     const charCode = event.key.charCodeAt(0);
+
     if (
       !(charCode >= 65 && charCode <= 90) &&
       !(charCode >= 97 && charCode <= 122) &&
@@ -123,50 +126,9 @@ export class RegistroMaestros implements OnInit {
     }
   }
 
-  // Regresar
-  public regresar(): void {
-    this.location.back();
-  }
-
-  // Registro del maestro (Validación pura sin redirecciones prematuras ni alertas de login)
-  public registrar(): void {
-    // logica para validar los datos del maestro antes de enviarlos al servicio
-    this.errors = this.maestrosService.validarMaestro(this.maestro, this.editar);
-    console.log('Errores de validación:', this.errors);
-
-    // Si hay discrepancia de contraseñas o campos inválidos, dar feedback y detener
-    if (this.errors['confirmar_password'] === 'Las contraseñas no coinciden') {
-      this.notificationService.error('Las contraseñas no coinciden');
-    }
-
-    if (Object.keys(this.errors).length > 0) {
-      return;
-    }
-
-    // logica para registrar o actualizar los datos del maestro 
-    this.maestrosService.registrarMaestro(this.maestro).subscribe(
-      (response) => {
-        // Dentro del response se puede obtener el mensaje de éxito o error del backend, dependiendo de la respuesta del servidor. Se puede mostrar un mensaje de éxito al usuario y regresar a la página anterior.
-        console.log('Respuesta del backend:', response);
-        this.notificationService.success('Maestro registrado con éxito');
-        this.regresar();
-      },
-      (error) => {
-        console.error('Error al registrar el maestro:', error);
-        this.notificationService.error('Error al registrar el maestro');
-      }
-    );
-  }
-
-  // Actualización del maestro
-  public actualizar(): void {
-    this.errors = {};
-    this.errors = this.maestrosService.validarMaestro(this.maestro, this.editar);
-
-    if (Object.keys(this.errors).length > 0) {
-      return;
-    }
-
-    console.log('Datos actualizados del maestro:', this.maestro);
+  private formatearFecha(fecha: Date): string {
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getDate()).padStart(2, '0');
+    return `${fecha.getFullYear()}-${mes}-${dia}`;
   }
 }

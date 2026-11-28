@@ -3,7 +3,8 @@ import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { Location } from '@angular/common';
 import { AdministradoresService } from '../../services/administradores-service';
 //Importar la interfaz de datos del administrador
-import { DatosAdministrador } from '../../interfaces/usuarios.interfaces';
+import { DatosAdministrador, ErroresFormulario } from '../../interfaces/usuarios.interfaces';
+import { mensajeError } from '../../shared/mensaje-error';
 import { NotificationService } from '../../services/tools/notification-service';
 
 @Component({
@@ -27,8 +28,8 @@ export class RegistroAdmin implements OnInit {
 
 
   //Declarar las variables para el formulario de registro
-  public admin: any = {};
-  public errors: any = {};
+  public admin: DatosAdministrador = this.administradoresService.esquemaAdmin();
+  public errors: ErroresFormulario = {};
   public editar: boolean = false;
   public idUser: number = 0;
 
@@ -42,7 +43,7 @@ export class RegistroAdmin implements OnInit {
 
   ngOnInit(): void {
     //Si el rol es administrador, se inicializa el objeto admin con los datos del usuario
-    this.admin = this.administradoresService.esquemaAdmin();
+    this.admin.rol = this.rol || 'administrador';
     console.log('Datos del administrador:', this.admin);
   }
 
@@ -84,19 +85,30 @@ export class RegistroAdmin implements OnInit {
       return;
     }
 
-    // logica para registrar o actualizar los datos del administrador 
+    //Validar que las contraseñas coincidan
+    if (this.admin.password !== this.admin.confirmar_password) {
+      this.errors['confirmar_password'] = 'Las contraseñas no coinciden';
+      this.notificationService.error('Las contraseñas no coinciden');
+      this.admin.password = '';
+      this.admin.confirmar_password = '';
+      return;
+    }
+
+    //Asegurar que el rol se envíe al backend
+    this.admin.rol = this.rol || 'administrador';
+
+    //Lógica para registrar o actualizar los datos del administrador
     this.administradoresService.registrarAdmin(this.admin).subscribe(
       (response) => {
-        // Dentro del response se puede obtener el mensaje de éxito o error del backend, dependiendo de la respuesta del servidor. Se puede mostrar un mensaje de éxito al usuario y regresar a la página anterior.
+        //Dentro del response se puede obtener el mensaje de éxito o error del backend, así como los datos del administrador registrado
         console.log('Respuesta del backend:', response);
-        this.notificationService.success('Administrador registrado con éxito');
+        this.notificationService.success('Administrador registrado correctamente');
         this.regresar();
-      },
-      (error) => {
+      }, (error) => {
         console.error('Error al registrar el administrador:', error);
-        this.notificationService.error('Error al registrar el administrador');
+        this.notificationService.error(mensajeError(error, 'Error al registrar el administrador'));
       }
-    );
+    )
   }
 
   public actualizar(){
