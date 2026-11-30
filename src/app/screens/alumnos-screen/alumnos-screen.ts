@@ -1,7 +1,9 @@
 import { Component, inject, OnInit, ViewChild } from '@angular/core';
 import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
 import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { PageHeader } from '../../partials/page-header/page-header';
 import { AuthService } from '../../services/auth-service';
@@ -26,8 +28,10 @@ export class AlumnosScreen implements OnInit {
   public cargando: boolean = false;
 
   public displayedColumns: string[] = [
+    'id',
     'matricula',
     'nombre',
+    'apellidos',
     'email',
     'fecha_nacimiento',
     'curp',
@@ -48,10 +52,41 @@ export class AlumnosScreen implements OnInit {
     }
   }
 
+  @ViewChild(MatSort) set sort(sort: MatSort | undefined) {
+    if (sort) {
+      this.dataSource.sort = sort;
+    }
+  }
+
   ngOnInit(): void {
     this.name_user = this.authService.getUserCompleteName();
     this.rol = this.authService.getUserRole();
+    this.configurarTabla();
     this.obtenerAlumnos();
+  }
+
+  private configurarTabla(): void {
+    this.dataSource.sortingDataAccessor = (item: AlumnoApi, property: string) => {
+      switch (property) {
+        case 'id':
+          return item.id;
+        case 'nombre':
+          return (item.user?.first_name ?? '').trim().toLowerCase();
+        case 'apellidos':
+          return (item.user?.last_name ?? '').trim().toLowerCase();
+        default:
+          return '';
+      }
+    };
+
+    this.dataSource.filterPredicate = (data: AlumnoApi, filter: string): boolean => {
+      const nombreCompleto = `${data.user?.first_name ?? ''} ${data.user?.last_name ?? ''}`
+        .trim()
+        .replace(/\s+/g, ' ')
+        .toLowerCase();
+      const filtroNormalizado = filter.trim().replace(/\s+/g, ' ').toLowerCase();
+      return nombreCompleto.includes(filtroNormalizado);
+    };
   }
 
   public obtenerAlumnos(): void {
@@ -68,7 +103,15 @@ export class AlumnosScreen implements OnInit {
     });
   }
 
-  // idAlumno identifica el registro; idUsuario es la cuenta asociada, que es la que se guarda en la sesión
+  public applyFilter(event: Event): void {
+    const valor = (event.target as HTMLInputElement).value;
+    this.dataSource.filter = valor.trim().replace(/\s+/g, ' ').toLowerCase();
+
+    if (this.dataSource.paginator) {
+      this.dataSource.paginator.firstPage();
+    }
+  }
+
   public goEditar(idAlumno: number, idUsuario: number): void {
     const userId = Number(this.authService.getUserId());
 

@@ -148,3 +148,14 @@ table {
   border-radius: 12px;
   box-shadow: $sombra-card;
 }
+
+.filter-container {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 1rem;
+}
+
+.filter-field {
+  width: 100%;
+  max-width: 380px;
+}
