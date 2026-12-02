@@ -4,6 +4,7 @@ import { AuthLayout } from './layout/auth-layout/auth-layout';
 import { authGuard } from './guards/auth.guard';
 import { publicGuard } from './guards/public.guard';
 import { publicRegisterMatch } from './guards/registrer-users.guard';
+import { editarUsuarioGuard } from './guards/editar-usuario.guard';
 
 export const routes: Routes = [
 
@@ -42,7 +43,12 @@ export const routes: Routes = [
         data: { expectedRoles: ['administrador', 'maestro'] },
         loadComponent: () => import('./screens/registro-usuarios-screen/registro-usuarios-screen').then(m => m.RegistroUsuariosScreen),
       },
-      // La ruta de edición (registro-usuarios/:rol/:id) se habilitará cuando se implemente la actualización
+      // Edición: el id es el del registro (administrador, maestro o alumno) que se quiere modificar
+      {
+        path: 'registro-usuarios/:rol/:id',
+        canActivate: [editarUsuarioGuard],
+        loadComponent: () => import('./screens/registro-usuarios-screen/registro-usuarios-screen').then(m => m.RegistroUsuariosScreen),
+      },
       // expectedRoles coincide con los elementos que el sidebar muestra a cada rol
       {
         path: 'administrador',
@@ -60,10 +66,12 @@ export const routes: Routes = [
         data: { expectedRoles: ['administrador', 'maestro'] },
         loadComponent: () => import('./screens/maestros-screen/maestros-screen').then(m => m.MaestrosScreen),
       },
-      // {
-      //   path: 'graficas',
-      //   loadComponent: () => import('./screens/graficas-screen/graficas-screen').then(m => m.GraficasScreen),
-      // }
+      {
+        path: 'graficas',
+        canActivate: [authGuard],
+        data: { expectedRoles: ['administrador', 'maestro'] },
+        loadComponent: () => import('./screens/graficas-screen/graficas-screen').then(m => m.GraficasScreen),
+      },
     ]
   },
 

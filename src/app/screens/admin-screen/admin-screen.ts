@@ -2,8 +2,10 @@ import { Component, inject, OnInit, ViewChild } from '@angular/core';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
 import { Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { finalize } from 'rxjs';
 import { PageHeader } from '../../partials/page-header/page-header';
+import { EliminarUsuarioModal, DatosModalEliminar } from '../../modals/eliminar-usuario-modal/eliminar-usuario-modal';
 import { AuthService } from '../../services/auth-service';
 import { AdministradoresService } from '../../services/administradores-service';
 import { NotificationService } from '../../services/tools/notification-service';
@@ -21,6 +23,7 @@ export class AdminScreen implements OnInit {
   private administradoresService = inject(AdministradoresService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
+  private dialog = inject(MatDialog);
 
   public name_user: string = '';
   public rol: string = '';
@@ -72,8 +75,25 @@ export class AdminScreen implements OnInit {
     this.router.navigate(['registro-usuarios', 'administrador', idUser]);
   }
 
-  public delete(idUser: number): void {
-    // Pendiente: confirmar y llamar al servicio de eliminación
-    console.log('Eliminar administrador', idUser);
+  // Abre el modal de confirmación; el modal es quien desactiva al administrador (PATCH)
+  public delete(idAdmin: number, idUsuario: number, nombre: string): void {
+    // Un administrador no puede desactivar su propia cuenta porque se quedaría sin acceso
+    if (idUsuario === Number(this.authService.getUserId())) {
+      this.notificationService.error('No puedes eliminar tu propia cuenta de administrador');
+      return;
+    }
+
+    this.dialog.open<EliminarUsuarioModal, DatosModalEliminar, boolean>(EliminarUsuarioModal, {
+      data: { id: idAdmin, rol: 'administrador', nombre },
+      panelClass: 'modal-eliminar',
+      width: '420px',
+      maxWidth: '92vw',
+      autoFocus: 'dialog',
+    }).afterClosed().subscribe((eliminado) => {
+      if (eliminado) {
+        this.notificationService.success('Administrador eliminado correctamente');
+        this.obtenerAdmins();
+      }
+    });
   }
 }

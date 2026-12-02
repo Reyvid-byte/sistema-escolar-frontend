@@ -70,6 +70,15 @@ export class HomeScreen implements OnInit {
       });
     }
 
+    if (this.authService.canSeeGraphsItem()) {
+      accesos.push({
+        titulo: 'Gráficas',
+        descripcion: 'Consulta las estadísticas de usuarios, materias y edades.',
+        icono: 'bar_chart',
+        ruta: '/graficas'
+      });
+    }
+
     return accesos;
   }
 }

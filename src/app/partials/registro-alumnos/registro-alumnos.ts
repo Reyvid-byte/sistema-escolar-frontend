@@ -1,17 +1,22 @@
 import { Component, inject, Input, OnInit } from '@angular/core';
 import { Location } from '@angular/common';
-import { provideNativeDateAdapter } from '@angular/material/core';
+import { DateAdapter, MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerInputEvent } from '@angular/material/datepicker';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { AlumnosService } from '../../services/alumnos-service';
 import { NotificationService } from '../../services/tools/notification-service';
 import { DatosAlumno, ErroresFormulario, RegistroAlumno } from '../../interfaces/usuarios.interfaces';
 import { mensajeError } from '../../shared/mensaje-error';
+import { AdaptadorFechaEs, FORMATOS_FECHA_ES } from '../../shared/adaptador-fecha-es';
 
 @Component({
   selector: 'app-registro-alumnos',
   imports: [...SHARED_IMPORTS],
-  providers: [provideNativeDateAdapter()],
+  providers: [
+    provideNativeDateAdapter(FORMATOS_FECHA_ES),
+    { provide: DateAdapter, useClass: AdaptadorFechaEs },
+    { provide: MAT_DATE_LOCALE, useValue: 'es-MX' },
+  ],
   templateUrl: './registro-alumnos.html',
   styleUrl: './registro-alumnos.scss',
 })

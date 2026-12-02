@@ -3,9 +3,11 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
 import { Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { finalize } from 'rxjs';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { PageHeader } from '../../partials/page-header/page-header';
+import { EliminarUsuarioModal, DatosModalEliminar } from '../../modals/eliminar-usuario-modal/eliminar-usuario-modal';
 import { AuthService } from '../../services/auth-service';
 import { MaestrosService } from '../../services/maestros-service';
 import { NotificationService } from '../../services/tools/notification-service';
@@ -22,6 +24,7 @@ export class MaestrosScreen implements OnInit {
   private maestrosService = inject(MaestrosService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
+  private dialog = inject(MatDialog);
 
   public name_user: string = '';
   public rol: string = '';
@@ -122,7 +125,37 @@ export class MaestrosScreen implements OnInit {
     }
   }
 
-  public delete(idMaestro: number, idUsuario: number): void {
-    // Pendiente: confirmar y llamar al servicio de eliminación
+  // Abre el modal de confirmación; el modal es quien borra al maestro (DELETE)
+  public delete(idMaestro: number, idUsuario: number, nombre: string): void {
+    const esPropioRegistro = idUsuario === Number(this.authService.getUserId());
+
+    // El administrador puede eliminar a cualquier maestro; un maestro solo su propio registro
+    if (this.rol !== 'administrador' && !(this.rol === 'maestro' && esPropioRegistro)) {
+      this.notificationService.error('No tienes permisos para eliminar este maestro');
+      return;
+    }
+
+    this.dialog.open<EliminarUsuarioModal, DatosModalEliminar, boolean>(EliminarUsuarioModal, {
+      data: { id: idMaestro, rol: 'maestro', nombre },
+      panelClass: 'modal-eliminar',
+      width: '420px',
+      maxWidth: '92vw',
+      autoFocus: 'dialog',
+    }).afterClosed().subscribe((eliminado) => {
+      if (!eliminado) {
+        return;
+      }
+
+      // Si el maestro eliminó su propia cuenta, su sesión ya no es válida
+      if (esPropioRegistro) {
+        this.authService.destroyUser();
+        this.notificationService.success('Tu cuenta fue eliminada correctamente');
+        this.router.navigate(['/login']);
+        return;
+      }
+
+      this.notificationService.success('Maestro eliminado correctamente');
+      this.obtenerMaestros();
+    });
   }
 }

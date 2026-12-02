@@ -63,6 +63,10 @@ export class SidebarComponent implements OnInit {
     return this.authService.canSeeRegisterItem();
   }
 
+  canSeeGraphsItem(): boolean {
+    return this.authService.canSeeGraphsItem();
+  }
+
   private updateViewMode(): void {
     if (!isPlatformBrowser(this.platformId)) {
       return;

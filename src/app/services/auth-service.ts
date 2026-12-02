@@ -5,7 +5,7 @@ import { CookieService } from 'ngx-cookie-service';
 import { ErrorsService } from './tools/errors-service';
 import { ValidatorService } from './tools/validator-service';
 import { environment } from '../../environments/environment';
-import { Observable } from 'rxjs';
+import { catchError, Observable, of } from 'rxjs';
 import { ErroresFormulario, RespuestaLogin } from '../interfaces/usuarios.interfaces';
 
 //Estas son variables para las cookies
@@ -58,6 +58,19 @@ export class AuthService {
     };
 
     return this.http.post<RespuestaLogin>(`${environment.url_api}/login/`, data);
+  }
+
+  // Valida contra el backend el token guardado en la cookie, antes de la primera navegación.
+  // Si el backend lo rechaza (401/403), el interceptor borra las cookies y el guard manda al login.
+  // Otros errores (red caída, 5xx) no cierran la sesión para no expulsar al usuario por fallos transitorios.
+  public verificarSesionInicial(): Observable<unknown> {
+    if (!this.getSessionToken()?.trim()) {
+      return of(null);
+    }
+
+    return this.http.get(`${environment.url_api}/verificar-sesion/`).pipe(
+      catchError(() => of(null))
+    );
   }
 
   //Cerrar sesión
@@ -115,6 +128,11 @@ export class AuthService {
     return this.cookieService.get(user_complete_name_cookie_name);
   }
 
+  // Actualiza el nombre que se muestra de la sesión cuando el usuario edita su propio perfil
+  public actualizarNombreSesion(first_name: string, last_name: string): void {
+    this.saveCookieValue(user_complete_name_cookie_name, `${first_name} ${last_name}`.trim());
+  }
+
   // Funcion para obtener el id del usuario
   public getUserId(){
     return this.cookieService.get(user_id_cookie_name);
@@ -156,6 +174,11 @@ export class AuthService {
   }
 
   canSeeRegisterItem(): boolean {
+    return this.isAdmin() || this.isTeacher();
+  }
+
+  // Las gráficas son estadísticas del sistema: solo administradores y maestros
+  canSeeGraphsItem(): boolean {
     return this.isAdmin() || this.isTeacher();
   }
 

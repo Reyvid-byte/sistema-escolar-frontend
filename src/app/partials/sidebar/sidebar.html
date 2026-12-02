@@ -67,14 +67,15 @@
             <span>Alumnos</span>
           </a>
         </li>
-        <!-- Pendiente: Gráficas se habilitará cuando exista su ruta
+      }
+
+      @if (canSeeGraphsItem()) {
         <li>
           <a routerLink="/graficas" routerLinkActive="active" (click)="closeSidebar()">
             <mat-icon>bar_chart</mat-icon>
             <span>Gráficas</span>
           </a>
         </li>
-        -->
       }
     </ul>
 
