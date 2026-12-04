@@ -120,6 +120,9 @@ export class MaestrosService {
 
   // Convierte la respuesta del backend (datos del usuario anidados en "user") al modelo del formulario
   public maestroAFormulario(maestro: MaestroApi): RegistroMaestro {
+    const rawMaestro = maestro as MaestroApi & { materias_json?: unknown; materias_array?: unknown };
+    const materiasJson = this.parsearMaterias(rawMaestro.materias_json);
+    const materias = materiasJson.length > 0 ? materiasJson : this.parsearMaterias(rawMaestro.materias_array);
     return {
       id: maestro.id,
       rol: 'maestro',
@@ -134,8 +137,23 @@ export class MaestrosService {
       rfc: maestro.rfc,
       cubiculo: maestro.cubiculo,
       area_investigacion: maestro.area_investigacion,
-      materias_array: [...(maestro.materias_array ?? [])]
+      materias_array: materias
     };
+  }
+
+  private parsearMaterias(raw: unknown): string[] {
+    if (Array.isArray(raw)) {
+      return raw.filter((m): m is string => typeof m === 'string');
+    }
+    if (typeof raw === 'string' && raw.trim()) {
+      try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed.filter((m): m is string => typeof m === 'string') : [];
+      } catch {
+        return [];
+      }
+    }
+    return [];
   }
 
   // Actualiza un maestro (PUT /maestros/); el id del registro viaja en el cuerpo y la contraseña no se modifica

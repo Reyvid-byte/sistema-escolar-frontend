@@ -4,8 +4,9 @@ import { DateAdapter, MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular
 import { MatDatepickerInputEvent } from '@angular/material/datepicker';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { AlumnosService } from '../../services/alumnos-service';
+import { AuthService } from '../../services/auth-service';
 import { NotificationService } from '../../services/tools/notification-service';
-import { DatosAlumno, ErroresFormulario, RegistroAlumno } from '../../interfaces/usuarios.interfaces';
+import { DatosEnvioAlumno, ErroresFormulario, RegistroAlumno } from '../../interfaces/usuarios.interfaces';
 import { mensajeError } from '../../shared/mensaje-error';
 import { AdaptadorFechaEs, FORMATOS_FECHA_ES } from '../../shared/adaptador-fecha-es';
 
@@ -22,16 +23,18 @@ import { AdaptadorFechaEs, FORMATOS_FECHA_ES } from '../../shared/adaptador-fech
 })
 export class RegistroAlumnos implements OnInit {
   @Input() rol: string = '';
-  @Input() datos_user: DatosAlumno = {} as DatosAlumno;
+  @Input() editar: boolean = false;
+  @Input() idUser: number = 0;
 
   private location = inject(Location);
   private alumnosService = inject(AlumnosService);
+  private authService = inject(AuthService);
   private notificationService = inject(NotificationService);
 
   public alumno: RegistroAlumno = this.alumnosService.esquemaAlumno();
   public errors: ErroresFormulario = {};
-  public editar: boolean = false;
   public enviando: boolean = false;
+  public cargando: boolean = false;
 
   // Variables para el campo de contraseña
   public hide_1: boolean = false;
@@ -44,6 +47,10 @@ export class RegistroAlumnos implements OnInit {
 
   ngOnInit(): void {
     this.alumno.rol = this.rol || 'alumno';
+
+    if (this.editar) {
+      this.cargarAlumno();
+    }
   }
 
   public regresar(): void {
@@ -61,21 +68,14 @@ export class RegistroAlumnos implements OnInit {
   }
 
   public registrar(): void {
-    this.errors = this.alumnosService.validarAlumno(this.alumno, this.editar);
+    this.errors = this.alumnosService.validarAlumno(this.alumno, false);
 
     if (Object.keys(this.errors).length > 0) {
       return;
     }
 
-    // El backend espera la fecha como YYYY-MM-DD; la validación garantiza que no es nula
-    const data = {
-      ...this.alumno,
-      rol: this.rol || 'alumno',
-      fecha_nacimiento: this.formatearFecha(this.alumno.fecha_nacimiento as Date),
-    };
-
     this.enviando = true;
-    this.alumnosService.registrarAlumno(data).subscribe({
+    this.alumnosService.registrarAlumno(this.datosEnvio()).subscribe({
       next: () => {
         this.enviando = false;
         this.notificationService.success('Alumno registrado correctamente');
@@ -88,7 +88,55 @@ export class RegistroAlumnos implements OnInit {
     });
   }
 
-  public actualizar(): void {}
+  public actualizar(): void {
+    this.errors = this.alumnosService.validarAlumno(this.alumno, true);
+
+    if (Object.keys(this.errors).length > 0) {
+      return;
+    }
+
+    this.enviando = true;
+    this.alumnosService.actualizarAlumno(this.datosEnvio()).subscribe({
+      next: () => {
+        this.enviando = false;
+        // Si el alumno editó su propio perfil, se refresca el nombre mostrado en la sesión
+        if (this.alumno.email === this.authService.getUserEmail()) {
+          this.authService.actualizarNombreSesion(this.alumno.first_name, this.alumno.last_name);
+        }
+        this.notificationService.success('Alumno actualizado correctamente');
+        this.regresar();
+      },
+      error: (error) => {
+        this.enviando = false;
+        this.notificationService.error(mensajeError(error, 'Error al actualizar el alumno'));
+      }
+    });
+  }
+
+  // Obtiene los datos del alumno por su id y los muestra en el formulario
+  private cargarAlumno(): void {
+    this.cargando = true;
+    this.alumnosService.obtenerAlumnoPorID(this.idUser).subscribe({
+      next: (response) => {
+        this.cargando = false;
+
+        // Un alumno solo puede editar su propio registro; el backend debe validarlo también
+        if (this.authService.isStudent() && response.user.id !== Number(this.authService.getUserId())) {
+          this.notificationService.error('No tienes permisos para editar este alumno');
+          this.regresar();
+          return;
+        }
+
+        this.alumno = this.alumnosService.alumnoAFormulario(response);
+        this.fechaVisual = this.alumno.fecha_nacimiento;
+      },
+      error: (error) => {
+        this.cargando = false;
+        this.notificationService.error(mensajeError(error, 'No se pudieron obtener los datos del alumno'));
+        this.regresar();
+      }
+    });
+  }
 
   // Se ejecuta al elegir una fecha en el calendario o al escribirla en el campo
   public changeFecha(event: MatDatepickerInputEvent<Date>): void {
@@ -106,5 +154,13 @@ export class RegistroAlumnos implements OnInit {
     const mes = String(fecha.getMonth() + 1).padStart(2, '0');
     const dia = String(fecha.getDate()).padStart(2, '0');
     return `${fecha.getFullYear()}-${mes}-${dia}`;
+  }
+
+  private datosEnvio(): DatosEnvioAlumno {
+    return {
+      ...this.alumno,
+      rol: this.rol || 'alumno',
+      fecha_nacimiento: this.formatearFecha(this.alumno.fecha_nacimiento as Date),
+    };
   }
 }

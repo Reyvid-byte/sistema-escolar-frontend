@@ -73,6 +73,7 @@ export interface AlumnoApi {
 
 // Modelo del formulario de registro de alumnos
 export interface RegistroAlumno {
+  id?: number;
   rol: string;
   matricula: string;
   first_name: string;
@@ -87,6 +88,9 @@ export interface RegistroAlumno {
   telefono: string;
   ocupacion: string;
 }
+
+// alumno tal como se envía al backend: la fecha de nacimiento viaja como texto YYYY-MM-DD
+export type DatosEnvioAlumno = Omit<RegistroAlumno, 'fecha_nacimiento'> & { fecha_nacimiento: string };
 
 // Modelo del formulario de registro de maestros
 export interface RegistroMaestro {

@@ -3,6 +3,7 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
 import { Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { finalize } from 'rxjs';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { PageHeader } from '../../partials/page-header/page-header';
@@ -10,6 +11,7 @@ import { AuthService } from '../../services/auth-service';
 import { AlumnosService } from '../../services/alumnos-service';
 import { NotificationService } from '../../services/tools/notification-service';
 import { AlumnoApi } from '../../interfaces/usuarios.interfaces';
+import { DatosModalEliminar, EliminarUsuarioModal } from '../../modals/eliminar-usuario-modal/eliminar-usuario-modal';
 
 @Component({
   selector: 'app-alumnos-screen',
@@ -22,6 +24,7 @@ export class AlumnosScreen implements OnInit {
   private alumnosService = inject(AlumnosService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
+  private dialog = inject(MatDialog);
 
   public name_user: string = '';
   public rol: string = '';
@@ -123,7 +126,37 @@ export class AlumnosScreen implements OnInit {
     }
   }
 
-  public delete(idAlumno: number, idUsuario: number): void {
-    // Pendiente: confirmar y llamar al servicio de eliminación
+  // Abre el modal de confirmación; el modal es quien borra al alumno (DELETE)
+  public delete(idAlumno: number, idUsuario: number, nombre: string): void {
+    const esPropioRegistro = idUsuario === Number(this.authService.getUserId());
+
+    // El administrador puede eliminar a cualquier alumno; un alumno solo su propio registro
+    if (this.rol !== 'administrador' && !(this.rol === 'alumno' && esPropioRegistro)) {
+      this.notificationService.error('No tienes permisos para eliminar este alumno');
+      return;
+    }
+
+    this.dialog.open<EliminarUsuarioModal, DatosModalEliminar, boolean>(EliminarUsuarioModal, {
+      data: { id: idAlumno, rol: 'alumno', nombre },
+      panelClass: 'modal-eliminar',
+      width: '420px',
+      maxWidth: '92vw',
+      autoFocus: 'dialog',
+    }).afterClosed().subscribe((eliminado) => {
+      if (!eliminado) {
+        return;
+      }
+
+      // Si el alumno eliminó su propia cuenta, su sesión ya no es válida
+      if (esPropioRegistro) {
+        this.authService.destroyUser();
+        this.notificationService.success('Tu cuenta fue eliminada correctamente');
+        this.router.navigate(['/login']);
+        return;
+      }
+
+      this.notificationService.success('Alumno eliminado correctamente');
+      this.obtenerAlumnos();
+    });
   }
 }
