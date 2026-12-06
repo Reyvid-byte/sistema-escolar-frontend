@@ -125,7 +125,6 @@ export class AlumnosService {
 
   // Convierte la respuesta del backend (datos del usuario anidados en "user") al modelo del formulario
   public alumnoAFormulario(alumno: AlumnoApi): RegistroAlumno {
-    const rawAlumno = alumno as AlumnoApi;
     return {
       id: alumno.id,
       rol: 'alumno',

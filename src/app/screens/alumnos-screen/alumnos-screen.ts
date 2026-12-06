@@ -28,6 +28,7 @@ export class AlumnosScreen implements OnInit {
 
   public name_user: string = '';
   public rol: string = '';
+  public idUsuarioLogueado: number = Number(this.authService.getUserId());
   public cargando: boolean = false;
 
   public displayedColumns: string[] = [
@@ -41,9 +42,7 @@ export class AlumnosScreen implements OnInit {
     'rfc',
     'edad',
     'telefono',
-    'ocupacion',
-    'editar',
-    'eliminar'
+    'ocupacion'
   ];
 
   public dataSource = new MatTableDataSource<AlumnoApi>([]);
@@ -64,6 +63,10 @@ export class AlumnosScreen implements OnInit {
   ngOnInit(): void {
     this.name_user = this.authService.getUserCompleteName();
     this.rol = this.authService.getUserRole();
+    this.idUsuarioLogueado = Number(this.authService.getUserId());
+    if ((this.rol === 'administrador' || this.rol === 'alumno') && !this.displayedColumns.includes('acciones')) {
+      this.displayedColumns = [...this.displayedColumns, 'acciones'];
+    }
     this.configurarTabla();
     this.obtenerAlumnos();
   }
@@ -115,11 +118,8 @@ export class AlumnosScreen implements OnInit {
     }
   }
 
-  public goEditar(idAlumno: number, idUsuario: number): void {
-    const userId = Number(this.authService.getUserId());
-
-    if (this.rol === 'administrador' || (this.rol === 'alumno' && userId === idUsuario)) {
-      // La ruta de edición se habilitará cuando se implemente la actualización
+  public goEditar(idAlumno: number): void {
+    if (this.rol === 'administrador' || this.rol === 'alumno') {
       this.router.navigate(['registro-usuarios', 'alumno', idAlumno]);
     } else {
       this.notificationService.error('No tienes permisos para editar este alumno');

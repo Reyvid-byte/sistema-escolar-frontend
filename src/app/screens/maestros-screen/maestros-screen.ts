@@ -28,6 +28,7 @@ export class MaestrosScreen implements OnInit {
 
   public name_user: string = '';
   public rol: string = '';
+  public idUsuarioLogueado: number = Number(this.authService.getUserId());
   public cargando: boolean = false;
 
   public displayedColumns: string[] = [
@@ -40,9 +41,7 @@ export class MaestrosScreen implements OnInit {
     'telefono',
     'rfc',
     'cubiculo',
-    'area_investigacion',
-    'editar',
-    'eliminar'
+    'area_investigacion'
   ];
 
   public dataSource = new MatTableDataSource<MaestroApi>([]);
@@ -63,6 +62,10 @@ export class MaestrosScreen implements OnInit {
   ngOnInit(): void {
     this.name_user = this.authService.getUserCompleteName();
     this.rol = this.authService.getUserRole();
+    this.idUsuarioLogueado = Number(this.authService.getUserId());
+    if ((this.rol === 'administrador' || this.rol === 'maestro') && !this.displayedColumns.includes('acciones')) {
+      this.displayedColumns = [...this.displayedColumns, 'acciones'];
+    }
     this.configurarTabla();
     this.obtenerMaestros();
   }
