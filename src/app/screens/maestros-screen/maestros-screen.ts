@@ -29,6 +29,7 @@ export class MaestrosScreen implements OnInit {
   public name_user: string = '';
   public rol: string = '';
   public idUsuarioLogueado: number = Number(this.authService.getUserId());
+  public emailUsuarioLogueado: string = (this.authService.getUserEmail() || '').toLowerCase();
   public cargando: boolean = false;
 
   public displayedColumns: string[] = [
@@ -63,6 +64,7 @@ export class MaestrosScreen implements OnInit {
     this.name_user = this.authService.getUserCompleteName();
     this.rol = this.authService.getUserRole();
     this.idUsuarioLogueado = Number(this.authService.getUserId());
+    this.emailUsuarioLogueado = (this.authService.getUserEmail() || '').toLowerCase();
     if ((this.rol === 'administrador' || this.rol === 'maestro') && !this.displayedColumns.includes('acciones')) {
       this.displayedColumns = [...this.displayedColumns, 'acciones'];
     }
@@ -115,6 +117,14 @@ export class MaestrosScreen implements OnInit {
     if (this.dataSource.paginator) {
       this.dataSource.paginator.firstPage();
     }
+  }
+
+  public esMiRegistro(element: any): boolean {
+    const idUsuario = Number(element?.user?.id ?? element?.user_id);
+    const emailUsuario = (element?.user?.email ?? element?.email ?? '').toLowerCase();
+    const coincideId = this.idUsuarioLogueado > 0 && idUsuario === this.idUsuarioLogueado;
+    const coincideEmail = this.emailUsuarioLogueado !== '' && emailUsuario === this.emailUsuarioLogueado;
+    return coincideId || coincideEmail;
   }
 
   public goEditar(idMaestro: number, idUsuario: number): void {

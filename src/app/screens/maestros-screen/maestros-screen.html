@@ -82,14 +82,14 @@
             <ng-container matColumnDef="acciones">
               <th mat-header-cell *matHeaderCellDef class="text-center">Acciones</th>
               <td mat-cell *matCellDef="let element" class="text-center">
-                @if (rol === 'administrador' || element.user.id === idUsuarioLogueado) {
+                @if (rol === 'administrador' || esMiRegistro(element)) {
                   <div class="d-inline-flex align-items-center justify-content-center gap-3">
                     <span class="td-editar">
                       <button
                         type="button"
                         class="btn btn-link p-0"
                         aria-label="Editar maestro"
-                        (click)="goEditar(element.id, element.user.id)"
+                        (click)="goEditar(element.id, element.user?.id ?? element.user_id)"
                       >
                         <i class="bi bi-pencil-square"></i>
                       </button>
@@ -99,7 +99,7 @@
                         type="button"
                         class="btn btn-link p-0"
                         aria-label="Eliminar maestro"
-                        (click)="delete(element.id, element.user.id, element.user.first_name + ' ' + element.user.last_name)"
+                        (click)="delete(element.id, element.user?.id ?? element.user_id, ((element.user?.first_name ?? element.first_name ?? '') + ' ' + (element.user?.last_name ?? element.last_name ?? '')).trim())"
                       >
                         <i class="bi bi-trash3-fill"></i>
                       </button>
