@@ -1,59 +1,70 @@
-# SistemaEscolarFrontend
+# Sistema Escolar - Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.14.
+## Descripción y enlaces del proyecto
 
-## Development server
+Aplicación web frontend desarrollada con Angular 20 y TypeScript para la gestión del Sistema Escolar, con autenticación basada en tokens, rutas protegidas por rol, operaciones CRUD para Administradores, Maestros y Alumnos, y visualización de estadísticas con `ng2-charts`.
 
-To start a local development server, run:
+- **Enlace en producción (Vercel):** `https://<tu-frontend>.vercel.app`
+- **Repositorio del backend (Django REST Framework):** https://github.com/Reyvid-byte/sistema_escolar_backend
 
-```bash
-ng serve
-```
+## Ejecución en local
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+### Requisitos previos
 
-## Code scaffolding
+- Node.js (v20+ / v24.12.0 recomendado) y npm
+- Angular CLI (`@angular/cli` 20.x)
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+### Pasos
 
-```bash
-ng generate component component-name
-```
+1. Clonar el repositorio y entrar a la carpeta del proyecto:
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+   ```bash
+   git clone <url-del-repositorio-frontend>
+   cd sistema-escolar-frontend
+   ```
 
-```bash
-ng generate --help
-```
+2. Instalar dependencias:
 
-## Building
+   ```bash
+   npm install
+   ```
 
-To build the project run:
+3. Verificar que `src/environments/environment.ts` apunte al backend local:
 
-```bash
-ng build
-```
+   ```typescript
+   export const environment = {
+     production: false,
+     url_api: "http://127.0.0.1:8000"
+   };
+   ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+4. Levantar el servidor de desarrollo:
 
-## Running unit tests
+   ```bash
+   npm start
+   ```
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+   O mediante Angular CLI:
 
-```bash
-ng test
-```
+   ```bash
+   ng serve
+   ```
 
-## Running end-to-end tests
+   Abrir el navegador en `http://localhost:4200`.
 
-For end-to-end (e2e) testing, run:
+## Despliegue en producción (Vercel)
 
-```bash
-ng e2e
-```
+- En `src/environments/environment.prod.ts` se configura `url_api` con la URL pública HTTPS del backend desplegado en Render (sin barra diagonal al final), aplicada automáticamente durante el build de producción mediante `fileReplacements` en `angular.json`.
+- El archivo `vercel.json` define la regla de reescritura hacia `/index.html` para habilitar el enrutamiento SPA de Angular y evitar errores `404` al recargar o acceder directamente a rutas internas (`/login`, `/home`, `/alumnos`, `/maestros`, `/graficas`, etc.).
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+## Credenciales de prueba (Producción)
 
-## Additional Resources
+| Rol | Correo electrónico | Contraseña |
+| :--- | :--- | :--- |
+| Administrador | `admin@ejemplo.com` | `<password-admin>` |
+| Maestro | `maestro@ejemplo.com` | `<password-maestro>` |
+| Alumno | `alumno@ejemplo.com` | `<password-alumno>` |
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Declaración de uso ético de Inteligencia Artificial
+
+En este proyecto se utilizaron herramientas de Inteligencia Artificial (Gemini y Antigravity) únicamente como apoyo técnico para depurar la integración con la API, revisar flujos de Git y configurar el despliegue en Vercel. Todo el código entregado, sus flujos y su arquitectura fueron revisados, validados y comprendidos en su totalidad por el autor.
