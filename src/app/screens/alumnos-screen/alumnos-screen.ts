@@ -138,7 +138,9 @@ export class AlumnosScreen implements OnInit {
 
   // Abre el modal de confirmación; el modal es quien borra al alumno (DELETE)
   public delete(idAlumno: number, idUsuario: number, nombre: string): void {
-    const esPropioRegistro = idUsuario === Number(this.authService.getUserId());
+    const esPropioRegistro =
+      this.esMiRegistro({ id: idAlumno, user: { id: idUsuario } }) ||
+      (this.idUsuarioLogueado > 0 && idAlumno === this.idUsuarioLogueado);
 
     // El administrador puede eliminar a cualquier alumno; un alumno solo su propio registro
     if (this.rol !== 'administrador' && !(this.rol === 'alumno' && esPropioRegistro)) {

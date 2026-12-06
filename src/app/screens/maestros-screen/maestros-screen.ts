@@ -128,10 +128,11 @@ export class MaestrosScreen implements OnInit {
   }
 
   public goEditar(idMaestro: number, idUsuario: number): void {
-    const userId = Number(this.authService.getUserId());
+    const esPropioRegistro =
+      this.esMiRegistro({ id: idMaestro, user: { id: idUsuario } }) ||
+      (this.idUsuarioLogueado > 0 && idMaestro === this.idUsuarioLogueado);
 
-    if (this.rol === 'administrador' || (this.rol === 'maestro' && userId === idUsuario)) {
-      // La ruta de edición se habilitará cuando se implemente la actualización
+    if (this.rol === 'administrador' || (this.rol === 'maestro' && esPropioRegistro)) {
       this.router.navigate(['registro-usuarios', 'maestro', idMaestro]);
     } else {
       this.notificationService.error('No tienes permisos para editar este maestro');
@@ -140,7 +141,9 @@ export class MaestrosScreen implements OnInit {
 
   // Abre el modal de confirmación; el modal es quien borra al maestro (DELETE)
   public delete(idMaestro: number, idUsuario: number, nombre: string): void {
-    const esPropioRegistro = idUsuario === Number(this.authService.getUserId());
+    const esPropioRegistro =
+      this.esMiRegistro({ id: idMaestro, user: { id: idUsuario } }) ||
+      (this.idUsuarioLogueado > 0 && idMaestro === this.idUsuarioLogueado);
 
     // El administrador puede eliminar a cualquier maestro; un maestro solo su propio registro
     if (this.rol !== 'administrador' && !(this.rol === 'maestro' && esPropioRegistro)) {

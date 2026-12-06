@@ -120,8 +120,15 @@ export class RegistroAlumnos implements OnInit {
       next: (response) => {
         this.cargando = false;
 
+        const idSesion = Number(this.authService.getUserId());
+        const emailSesion = (this.authService.getUserEmail() || '').toLowerCase();
+        const emailRespuesta = (response.user?.email ?? '').toLowerCase();
+        const esPropio =
+          (emailSesion !== '' && emailRespuesta === emailSesion) ||
+          (idSesion > 0 && (response.user?.id === idSesion || response.id === idSesion));
+
         // Un alumno solo puede editar su propio registro; el backend debe validarlo también
-        if (this.authService.isStudent() && response.user.id !== Number(this.authService.getUserId())) {
+        if (this.authService.isStudent() && !esPropio) {
           this.notificationService.error('No tienes permisos para editar este alumno');
           this.regresar();
           return;
