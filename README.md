@@ -4,7 +4,7 @@
 
 Aplicación web frontend desarrollada con Angular 20 y TypeScript para la gestión del Sistema Escolar, con autenticación basada en tokens, rutas protegidas por rol, operaciones CRUD para Administradores, Maestros y Alumnos, y visualización de estadísticas con `ng2-charts`.
 
-- **Enlace en producción (Vercel):** `https://<tu-frontend>.vercel.app`
+- **Enlace en producción (Vercel):** https://sistema-escolar-frontend-six.vercel.app
 - **Repositorio del backend (Django REST Framework):** https://github.com/Reyvid-byte/sistema_escolar_backend
 
 ## Ejecución en local
@@ -61,9 +61,9 @@ Aplicación web frontend desarrollada con Angular 20 y TypeScript para la gesti�
 
 | Rol | Correo electrónico | Contraseña |
 | :--- | :--- | :--- |
-| Administrador | `admin@ejemplo.com` | `<password-admin>` |
-| Maestro | `maestro@ejemplo.com` | `<password-maestro>` |
-| Alumno | `alumno@ejemplo.com` | `<password-alumno>` |
+| Administrador | `cami@adm.buap.mx` | `<1234C>` |
+| Maestro | `julian01@mst.buap.mx` | `<1234J>` |
+| Alumno | `emanuel101@alm.buap.mx	` | `<1234E>` |
 
 ## Declaración de uso ético de Inteligencia Artificial
 
